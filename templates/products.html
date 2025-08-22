@@ -1,0 +1,232 @@
+
+{% load static %}
+
+<h1 style="text-align:center; margin-bottom: 30px;font-size: 80px; font-weight: bold; color: #333; text-shadow: 2px 2px 5px rgba(0,0,0,0.3)">{{ category.name }}</h1>
+
+<!-- Search qismi -->
+<div style="text-align:center; margin-bottom: 20px;">
+    <input type="text" id="productSearch" placeholder="Mahsulot nomini qidiring..."
+           style="padding: 15px; width: 250px; font-size: 18px; border-radius: 5px; border: 3px solid #ccc;">
+</div>
+
+<style>
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+        padding: 20px;
+    }
+    .product-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        overflow: hidden;
+        text-align: center;
+        transition: transform 0.2s ease;
+        position: relative;
+    }
+    .product-card:hover {
+        transform: translateY(-5px);
+    }
+    .product-card img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+    }
+    .product-info {
+        padding: 15px;
+    }
+    .product-info h3 {
+        font-size: 18px;
+        margin-bottom: 5px;
+    }
+    .price {
+        color: #28a745;
+        font-size: 16px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+    .specs {
+        font-size: 20px;
+        text-align: left;
+        color: #444;
+    }
+    .specs p {
+        margin: 2px 0;
+    }
+    .quantity-control {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-top: 8px;
+        gap: 5px;
+    }
+    .quantity-control button {
+        padding: 5px 10px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+    #cart-icon {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: orange;
+        padding: 10px;
+        border-radius: 50%;
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+        z-index: 1000;
+    }
+    #cart-total {
+        margin-left: 5px;
+    }
+    #order-modal {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+    #order-form {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        text-align: center;
+    }
+</style>
+
+<div id="cart-icon">🛒 <span id="cart-total">0 so'm</span></div>
+
+<div class="product-grid" id="productList">
+    {% for p in products %}
+    <div class="product-card" data-id="{{ p.id }}" data-price="{{ p.price }}">
+        {% if p.image %}
+            <img src="{{ p.image.url }}" alt="{{ p.name }}">
+        {% else %}
+            <img src="{% static 'images/no-image.png' %}" alt="No image">
+        {% endif %}
+        <div class="product-info">
+            <h3>{{ p.name }}</h3>
+            <p class="price">{{ p.price }} so'm</p>
+            <div class="specs">
+                <p><b>Rang:</b> {{ p.color }}</p>
+                <p><b>Protsessor:</b> {{ p.processor }}</p>
+                <p><b>RAM:</b> {{ p.ram }}</p>
+                <p><b>Xotira:</b> {{ p.storage }}</p>
+                <p><b>GPU:</b> {{ p.gpu }}</p>
+                <p><b>Ekran o'lchami:</b> {{ p.display_size }}</p>
+                <p><b>Batareya:</b> {{ p.battery }}</p>
+                <p><b>Kafolat:</b> {{ p.waranty }}</p>
+            </div>
+            <div class="quantity-control">
+                <button class="minus">➖</button>
+                <span class="quantity">0</span>
+                <button class="plus">➕</button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div id="order-modal">
+    <div id="order-form">
+        <h2>Telefon raqamingizni kiriting</h2>
+        <input type="text" id="phone-number" placeholder="+998901234567"><br><br>
+        <button id="confirm-order">✅ Buyurtma berish</button>
+    </div>
+</div>
+
+<script>
+let cart = {};
+let totalPrice = 0;
+
+function updateCartDisplay() {
+    totalPrice = Object.values(cart).reduce((sum, item) => sum + (item.price * item.qty), 0);
+    document.getElementById('cart-total').innerText = totalPrice + " so'm";
+}
+
+document.querySelectorAll('.plus').forEach(btn => {
+    btn.addEventListener('click', () => {
+        let card = btn.closest('.product-card');
+        let id = card.dataset.id;
+        let price = parseInt(card.dataset.price);
+        let qtyElem = card.querySelector('.quantity');
+        let qty = parseInt(qtyElem.innerText) + 1;
+        qtyElem.innerText = qty;
+
+        cart[id] = { price: price, qty: qty };
+        updateCartDisplay();
+    });
+});
+
+document.querySelectorAll('.minus').forEach(btn => {
+    btn.addEventListener('click', () => {
+        let card = btn.closest('.product-card');
+        let id = card.dataset.id;
+        let price = parseInt(card.dataset.price);
+        let qtyElem = card.querySelector('.quantity');
+        let qty = Math.max(parseInt(qtyElem.innerText) - 1, 0);
+        qtyElem.innerText = qty;
+
+        if (qty > 0) {
+            cart[id] = { price: price, qty: qty };
+        } else {
+            delete cart[id];
+        }
+        updateCartDisplay();
+    });
+});
+
+document.getElementById('cart-icon').addEventListener('click', () => {
+    if (totalPrice > 0) {
+        document.getElementById('order-modal').style.display = 'flex';
+    }
+});
+
+document.getElementById('confirm-order').addEventListener('click', () => {
+    let phone = document.getElementById('phone-number').value;
+    if (!phone.startsWith("+998") || phone.length !== 13) {
+        alert("Telefon raqami +998 bilan boshlanishi va 13 ta belgidan iborat bo‘lishi kerak");
+        return;
+    }
+
+    Object.entries(cart).forEach(([productId, item]) => {
+        fetch('/api/v1/orders/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                product: productId,
+                quantity: item.qty,
+                customer: {{ request.user.id }},
+                phone_number: phone
+            })
+        });
+    });
+
+    alert("✅ Buyurtma muvaffaqiyatli yuborildi!");
+    document.getElementById('order-modal').style.display = 'none';
+    cart = {};
+    totalPrice = 0;
+    updateCartDisplay();
+    document.querySelectorAll('.quantity').forEach(q => q.innerText = "0");
+});
+
+// 🔍 Real-time search
+document.getElementById('productSearch').addEventListener('input', function() {
+    let query = this.value.toLowerCase();
+    document.querySelectorAll('#productList .product-card').forEach(card => {
+        let name = card.querySelector('h3').innerText.toLowerCase();
+        if (name.includes(query)) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+});
+</script>

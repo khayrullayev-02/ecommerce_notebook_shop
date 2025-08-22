@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+{% load static %}
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Mahsulotlar</title>
+    <style>
+        body { font-family: sans-serif; }
+        .product-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            width: 220px;
+            margin: 10px;
+            float: left;
+        }
+        .product-card img {
+            width: 200px;
+            height: 200px;
+            object-fit: cover;
+        }
+        .quantity-control {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 8px;
+        }
+        .quantity-control button {
+            padding: 5px 10px;
+            font-size: 18px;
+        }
+        #cart-icon {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: orange;
+            padding: 10px;
+            border-radius: 50%;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #cart-total {
+            margin-left: 5px;
+        }
+        #order-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        #order-form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="cart-icon">🛒 <span id="cart-total">0 so'm</span></div>
+
+{% for p in products %}
+<div class="product-card" data-id="{{ p.id }}" data-price="{{ p.price }}">
+    <img src="{{ p.image.url }}" alt="{{ p.name }}">
+    <h3>{{ p.name }}</h3>
+    <p>{{ p.price }} so'm</p>
+
+    <div class="quantity-control">
+        <button class="minus">➖</button>
+        <span class="quantity">0</span>
+        <button class="plus">➕</button>
+    </div>
+</div>
+{% endfor %}
+
+<div id="order-modal">
+    <div id="order-form">
+        <h2>Telefon raqamingizni kiriting</h2>
+        <input type="text" id="phone-number" placeholder="+998901234567"><br><br>
+        <button id="confirm-order">✅ Buyurtma berish</button>
+    </div>
+</div>
+
+<script>
+let cart = {};
+let totalPrice = 0;
+
+function updateCartDisplay() {
+    totalPrice = Object.values(cart).reduce((sum, item) => sum + (item.price * item.qty), 0);
+    document.getElementById('cart-total').innerText = totalPrice + " so'm";
+}
+
+document.querySelectorAll('.plus').forEach(btn => {
+    btn.addEventListener('click', () => {
+        let card = btn.closest('.product-card');
+        let id = card.dataset.id;
+        let price = parseInt(card.dataset.price);
+        let qtyElem = card.querySelector('.quantity');
+        let qty = parseInt(qtyElem.innerText) + 1;
+        qtyElem.innerText = qty;
+
+        cart[id] = { price: price, qty: qty };
+        updateCartDisplay();
+    });
+});
+
+document.querySelectorAll('.minus').forEach(btn => {
+    btn.addEventListener('click', () => {
+        let card = btn.closest('.product-card');
+        let id = card.dataset.id;
+        let price = parseInt(card.dataset.price);
+        let qtyElem = card.querySelector('.quantity');
+        let qty = Math.max(parseInt(qtyElem.innerText) - 1, 0);
+        qtyElem.innerText = qty;
+
+        if (qty > 0) {
+            cart[id] = { price: price, qty: qty };
+        } else {
+            delete cart[id];
+        }
+        updateCartDisplay();
+    });
+});
+
+document.getElementById('cart-icon').addEventListener('click', () => {
+    if (totalPrice > 0) {
+        document.getElementById('order-modal').style.display = 'flex';
+    }
+});
+
+document.getElementById('confirm-order').addEventListener('click', () => {
+    let phone = document.getElementById('phone-number').value;
+    if (!phone.startsWith("+998") || phone.length !== 13) {
+        alert("Telefon raqami +998 bilan boshlanishi va 13 ta belgidan iborat bo‘lishi kerak");
+        return;
+    }
+
+    // Har bir mahsulot uchun alohida order yaratish
+    Object.entries(cart).forEach(([productId, item]) => {
+        fetch('/api/v1/orders/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                product: parseInt(productId),,
+                quantity: item.qty,
+                customer: {{ request.user.id }},
+                phone_number: phone
+            })
+        });
+    });
+
+    alert("✅ Buyurtma muvaffaqiyatli yuborildi!");
+    document.getElementById('order-modal').style.display = 'none';
+    cart = {};
+    totalPrice = 0;
+    updateCartDisplay();
+    document.querySelectorAll('.quantity').forEach(q => q.innerText = "0");
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+
+{% block title %}My Shop Admin{% endblock %}
+
+{% block branding %}
+<h1 style="color: #FF5722;">🛒 My Shop Admin</h1>
+{% endblock %}
+
+{% block nav-global %}
+<style>
+/* Header, sidebar rangini o'zgartirish */
+#header, #user-tools, #header .nav-global {
+    background-color: #FF9800 !important;
+    color: white !important;
+}
+#header h1, #user-tools a {
+    color: white !important;
+}
+/* Jadval dizayni */
+#content-main table {
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+</style>
+{{ block.super }}
+{% endblock %}

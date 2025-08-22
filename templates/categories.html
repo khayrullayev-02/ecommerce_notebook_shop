@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Komputer do'konlari{% endblock %}
+
+{% block content %}
+<style>
+    /* Yuqori bo'lim (Matn + Rasm) */
+    .top-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 70px;
+        background: linear-gradient(135deg, #1e90ff, #28a745);
+    }
+    .text-side {
+        flex: 1;
+    }
+    .text-side h1 {
+        font-size: 42px;
+        color: white;
+        margin-bottom: 15px;
+    }
+    .search-box input {
+        padding: 8px;
+        width: 200px;
+        border-radius: 5px;
+        border: none;
+    }
+    .search-box button {
+        padding: 8px 16px;
+        background-color: #28a745;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    .image-side {
+        flex: 1;
+        text-align: right;
+    }
+    .image-side img {
+        max-width: 200%;
+        height: auto;
+    }
+
+    /* Kategoriyalar */
+    .categories-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 50px;
+        padding: 40px;
+        background: white;
+    }
+    .category-box {
+        background-color: #28a745;
+        color: black;
+        padding: 50px;
+        border-radius: 10px;
+        text-align: center;
+        font-size: 50px;
+        transition: transform 0.2s ease, background-color 0.2s ease;
+        cursor: pointer;
+    }
+    .category-box:hover {
+        transform: translateY(-5px);
+        background-color: #218838;
+    }
+</style>
+
+<!-- Yuqori bo'lim -->
+<div class="top-section">
+    <div class="text-side">
+        <h1>Komputer do'konlari</h1>
+        <form class="search-box" onsubmit="return false;">
+            <input type="text" id="categorySearch" placeholder="Do'kon nomini kiriting...">
+        </form>
+    </div>
+    <div class="image-side">
+        <img src="{% static 'images/notebook.png' %}" alt="Notebook">
+    </div>
+</div>
+
+<!-- Kategoriyalar -->
+<div class="categories-grid">
+    {% for category in categories %}
+        <div class="category-box">
+            <a href="{% url 'products-by-category' category.id %}" style="color: black; text-decoration: none;">
+                {{ category.name }}
+            </a>
+        </div>
+    {% empty %}
+        <p style="grid-column: span 3; text-align:center;">Hech qanday kategoriya topilmadi.</p>
+    {% endfor %}
+</div>
+
+<!-- JavaScript: Live Search -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const searchInput = document.getElementById("categorySearch");
+        const categoryBoxes = document.querySelectorAll(".category-box");
+
+        searchInput.addEventListener("keyup", function () {
+            const filter = searchInput.value.toLowerCase();
+
+            categoryBoxes.forEach(function (box) {
+                const text = box.innerText.toLowerCase();
+                if (text.includes(filter)) {
+                    box.style.display = "";
+                } else {
+                    box.style.display = "none";
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}
